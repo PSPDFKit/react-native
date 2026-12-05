@@ -2104,7 +2104,9 @@ DEPENDENCIES:
   - fmt (from `build/rndeps-facades/fmt`)
   - glog (from `build/rndeps-facades/glog`)
   - hermes-engine (from `../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
+  - Instant (from `https://my.nutrient.io/instant/27.2.0.podspec`)
   - "nutrient-sdk-react-native (from `../node_modules/@nutrient-sdk/react-native`)"
+  - PSPDFKit (from `https://my.nutrient.io/pspdfkit-ios/27.2.0.podspec`)
   - RCT-Folly (from `build/rndeps-facades/RCT-Folly`)
   - RCTDeprecation (from `../node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)
   - RCTRequired (from `../node_modules/react-native/Libraries/Required`)
@@ -2190,11 +2192,6 @@ DEPENDENCIES:
   - SocketRocket (from `build/rndeps-facades/SocketRocket`)
   - Yoga (from `../node_modules/react-native/ReactCommon/yoga`)
 
-SPEC REPOS:
-  trunk:
-    - Instant
-    - PSPDFKit
-
 EXTERNAL SOURCES:
   boost:
     :path: build/rndeps-facades/boost
@@ -2211,8 +2208,12 @@ EXTERNAL SOURCES:
   hermes-engine:
     :podspec: "../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-v260318099.0.2
+  Instant:
+    :podspec: https://my.nutrient.io/instant/27.2.0.podspec
   nutrient-sdk-react-native:
     :path: "../node_modules/@nutrient-sdk/react-native"
+  PSPDFKit:
+    :podspec: https://my.nutrient.io/pspdfkit-ios/27.2.0.podspec
   RCT-Folly:
     :path: build/rndeps-facades/RCT-Folly
   RCTDeprecation:
@@ -2475,6 +2476,6 @@ SPEC CHECKSUMS:
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   Yoga: 036ab99e2b9e7ee71b3ada998ed11ded63bda2e0
 
-PODFILE CHECKSUM: 0e877041671bd7de38dfd8e03a57f044611a533b
+PODFILE CHECKSUM: e6ea0b0afdd05a9ed5bf73ffb753db2161e2e428
 
 COCOAPODS: 1.15.2

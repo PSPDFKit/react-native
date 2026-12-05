@@ -4,6 +4,10 @@ require "json"
 
 package = JSON.parse(File.read(File.join(__dir__, "package.json")))
 
+# Warns when the app's Podfile doesn't install the Nutrient iOS SDK pods from the podspecs Nutrient hosts.
+require File.realpath(File.join(__dir__, "nutrient_sdk_pods.rb"))
+NutrientSDKReactNative.check_podfile
+
 Pod::Spec.new do |s|
   s.name              = "nutrient-sdk-react-native"
   s.version           = package["version"]

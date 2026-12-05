@@ -20,6 +20,7 @@ jest.mock(
       withAndroidStyles: withMod('styles'),
       withAppBuildGradle: withMod('appBuildGradle'),
       withGradleProperties: withMod('gradleProperties'),
+      withPodfile: withMod('podfile'),
     };
   },
   { virtual: true },
@@ -38,6 +39,7 @@ const {
   COMPILE_SDK_MINOR,
 } = withNutrientAndroidToolchain;
 const withNutrient = require('../plugin');
+const { addNutrientSdkPods } = require('../plugin/withNutrientIosPods');
 
 const EXPO_APP_BUILD_GRADLE = `android {
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -46,6 +48,25 @@ const EXPO_APP_BUILD_GRADLE = `android {
     namespace 'com.example'
 }
 `;
+
+// The target of the Podfile in Expo's SDK 58 template.
+const EXPO_PODFILE = `prepare_react_native_project!
+
+target 'HelloWorld' do
+  use_expo_modules!
+
+  config = use_native_modules!(config_command)
+end
+`;
+
+const SDK_PODS_BLOCK = [
+  "target 'HelloWorld' do",
+  '  # @generated begin nutrient-sdk-pods - expo prebuild (DO NOT MODIFY)',
+  `  require Pod::Executable.execute_command('node', ['-p', "require.resolve('@nutrient-sdk/react-native/nutrient_sdk_pods.rb', {paths: [process.argv[1]]})", __dir__]).strip`,
+  '  use_nutrient_sdk_pods!',
+  '  # @generated end nutrient-sdk-pods',
+  '  use_expo_modules!',
+].join('\n');
 
 const COMPILE_SDK_MINOR_BLOCK = [
   '    compileSdk rootProject.ext.compileSdkVersion',
@@ -76,6 +97,7 @@ function expoConfig() {
       gradleProperties: identity,
       appBuildGradle: identity,
       styles: identity,
+      podfile: identity,
     },
   };
 }
@@ -84,12 +106,14 @@ function expoConfig() {
 function prebuild(
   config: any,
   appBuildGradle = { language: 'groovy', contents: EXPO_APP_BUILD_GRADLE },
+  podfile = { language: 'rb', contents: EXPO_PODFILE },
 ) {
   return {
     gradleProperties: config.mods.gradleProperties([
       { type: 'property', key: 'newArchEnabled', value: 'true' },
     ]),
     appBuildGradle: config.mods.appBuildGradle(appBuildGradle),
+    podfile: config.mods.podfile(podfile),
     styles: config.mods.styles({
       resources: {
         style: [{ $: { name: 'AppTheme', parent: 'Theme.AppCompat' } }],
@@ -322,6 +346,7 @@ describe('Expo plugin Android toolchain', () => {
       );
       expect(files.gradleProperties).toContainEqual(kotlinProperty('2.4.10'));
       expect(files.appBuildGradle.contents).toContain(COMPILE_SDK_MINOR_BLOCK);
+      expect(files.podfile.contents).toContain(SDK_PODS_BLOCK);
     });
 
     test('raises an older Kotlin version from a plugin listed after it', () => {
@@ -337,5 +362,153 @@ describe('Expo plugin Android toolchain', () => {
         kotlinProperty('2.2.10'),
       );
     });
+  });
+});
+
+describe('Expo plugin iOS SDK pods', () => {
+  let warn: jest.SpyInstance;
+
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  test('adds use_nutrient_sdk_pods! before use_expo_modules!', () => {
+    expect(addNutrientSdkPods(EXPO_PODFILE)).toContain(SDK_PODS_BLOCK);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('is idempotent and replaces the block an earlier prebuild added', () => {
+    const once = addNutrientSdkPods(EXPO_PODFILE);
+    expect(addNutrientSdkPods(once)).toBe(once);
+    const older = once.replace(
+      'use_nutrient_sdk_pods!',
+      'use_nutrient_sdk_pods! # older',
+    );
+    expect(addNutrientSdkPods(older)).toBe(once);
+  });
+
+  test('keeps a use_expo_modules! call that spans several lines whole', () => {
+    const podfile = EXPO_PODFILE.replace(
+      '  use_expo_modules!\n',
+      "  use_expo_modules!({\n    exclude: ['expo-font'],\n  })\n",
+    );
+    expect(addNutrientSdkPods(podfile)).toContain(
+      "  # @generated end nutrient-sdk-pods\n  use_expo_modules!({\n    exclude: ['expo-font'],\n  })\n",
+    );
+  });
+
+  test('keeps the line endings of a CRLF Podfile', () => {
+    for (const podfile of [
+      EXPO_PODFILE,
+      "target 'App' do\n  use_react_native!\nend\n",
+    ]) {
+      const crlf = podfile.replace(/\n/g, '\r\n');
+      const result = addNutrientSdkPods(crlf);
+      expect(result).toContain('use_nutrient_sdk_pods!');
+      expect(result.replace(/\r\n/g, '')).not.toContain('\n');
+      expect(addNutrientSdkPods(result)).toBe(result);
+    }
+  });
+
+  test('opens the target when there is no use_expo_modules!', () => {
+    const podfile = "target 'App' do\n  use_react_native!\nend\n";
+    expect(addNutrientSdkPods(podfile)).toMatch(
+      /^target 'App' do\n  # @generated begin nutrient-sdk-pods .*\n.*\n  use_nutrient_sdk_pods!\n  # @generated end nutrient-sdk-pods\n  use_react_native!\nend\n$/,
+    );
+  });
+
+  test.each([
+    '  use_nutrient_sdk_pods!',
+    "  pod 'PSPDFKit', podspec: 'https://my.nutrient.io/pspdfkit-ios/27.2.0.podspec'",
+    '  pod "Instant", podspec: "https://my.nutrient.io/instant/nightly.podspec"',
+  ])('leaves a Podfile that already has %s unchanged', line => {
+    const podfile = EXPO_PODFILE.replace(
+      '  use_expo_modules!\n',
+      `  use_expo_modules!\n${line}\n`,
+    );
+    expect(addNutrientSdkPods(podfile)).toBe(podfile);
+  });
+
+  test('warns when the Podfile adds only one of the SDK pods', () => {
+    const withLines = (...lines: string[]) =>
+      EXPO_PODFILE.replace(
+        '  use_expo_modules!\n',
+        `  use_expo_modules!\n${lines.map(line => `${line}\n`).join('')}`,
+      );
+    const instant =
+      "  pod 'Instant', podspec: 'https://my.nutrient.io/instant/27.2.0.podspec'";
+    const pspdfkit =
+      "  pod 'PSPDFKit', podspec: 'https://my.nutrient.io/pspdfkit-ios/27.2.0.podspec'";
+
+    expect(addNutrientSdkPods(withLines(instant))).toBe(withLines(instant));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('adds Instant itself');
+    expect(warn.mock.calls[0][0]).toContain('Add PSPDFKit there as well');
+
+    warn.mockClear();
+    expect(addNutrientSdkPods(withLines(pspdfkit, instant))).toBe(
+      withLines(pspdfkit, instant),
+    );
+    // A commented-out line doesn't count.
+    expect(
+      addNutrientSdkPods(withLines(`  # ${pspdfkit.trim()}`, instant)),
+    ).toBe(withLines(`  # ${pspdfkit.trim()}`, instant));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('Add PSPDFKit there as well');
+  });
+
+  test('warns when there is no target', () => {
+    expect(addNutrientSdkPods('platform :ios\n')).toBe('platform :ios\n');
+    expect(warn.mock.calls[0][0]).toContain('use_nutrient_sdk_pods!');
+  });
+
+  test('is applied by the package plugin', () => {
+    expect(prebuild(withNutrient(expoConfig())).podfile.contents).toContain(
+      SDK_PODS_BLOCK,
+    );
+  });
+
+  test('is turned off with iosSdkPods: false', () => {
+    const files = prebuild(withNutrient(expoConfig(), { iosSdkPods: false }));
+    expect(files.podfile.contents).toBe(EXPO_PODFILE);
+  });
+
+  test('leaves the pods to ios.extraPods of expo-build-properties', () => {
+    const extraPods = (names: string[]) => ({
+      ...expoConfig(),
+      plugins: [
+        [
+          'expo-build-properties',
+          {
+            ios: {
+              extraPods: names.map(name => ({
+                name,
+                podspec: `https://my.nutrient.io/${name}/nightly.podspec`,
+              })),
+            },
+          },
+        ],
+      ],
+    });
+    expect(
+      prebuild(withNutrient(extraPods(['PSPDFKit', 'Instant']))).podfile
+        .contents,
+    ).toBe(EXPO_PODFILE);
+    const extraPodsWarnings = () =>
+      warn.mock.calls
+        .map(call => call[0])
+        .filter(message => message.includes('extraPods'));
+    expect(extraPodsWarnings()).toEqual([]);
+
+    expect(
+      prebuild(withNutrient(extraPods(['PSPDFKit']))).podfile.contents,
+    ).toBe(EXPO_PODFILE);
+    expect(extraPodsWarnings()).toEqual([
+      expect.stringContaining('Add Instant there as well'),
+    ]);
   });
 });
