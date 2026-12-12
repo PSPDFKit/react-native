@@ -304,6 +304,15 @@ public class AnnotationsConfigurationsConverter: NSObject {
                     if (annotationBorderStyle == .dashed) {
                         styleManager.setLastUsedValue(parseBorderDashArray(borderStyle: borderStyle), forProperty: #keyPath(LineAnnotation.__dashArray), forKey: annotationTool)
                     }
+
+                    // Cloudy is a border effect on a solid border. Other styles clear the effect, so a
+                    // cloudy default doesn't stick once the preset changes, unless `borderEffect` is set too.
+                    if let intensity = parseCloudyBorderEffectIntensity(borderStyle: borderStyle) {
+                        styleManager.setLastUsedValue(NSNumber(value: Annotation.BorderEffect.cloudy.rawValue), forProperty: #keyPath(Annotation.borderEffect), forKey: annotationTool)
+                        styleManager.setLastUsedValue(NSNumber(value: intensity), forProperty: #keyPath(Annotation.borderEffectIntensity), forKey: annotationTool)
+                    } else if presets[DEFAULT_BORDER_EFFECT] == nil {
+                        styleManager.setLastUsedValue(NSNumber(value: Annotation.BorderEffect.noEffect.rawValue), forProperty: #keyPath(Annotation.borderEffect), forKey: annotationTool)
+                    }
                 }
                 break
             case DEFAULT_BORDER_EFFECT:
@@ -356,12 +365,14 @@ public class AnnotationsConfigurationsConverter: NSObject {
     private class func parseBorderStyle(borderStyle: String) -> Annotation.BorderStyle {
         var parsedBorderStyle = borderStyle
 
-        if parsedBorderStyle.contains("dashed_") {
+        if parsedBorderStyle.contains("dashed_") || parsedBorderStyle.hasPrefix("cloudy_") {
             parsedBorderStyle = parsedBorderStyle.components(separatedBy: "_")[0]
         }
         
         switch parsedBorderStyle {
         case "solid":
+            return .solid
+        case "cloudy":
             return .solid
         case "dashed":
             return .dashed
@@ -376,6 +387,21 @@ public class AnnotationsConfigurationsConverter: NSObject {
         }
     }
     
+    /// The cloudy border effect intensity of `cloudy` (the SDK default of 2) or `cloudy_<intensity>`,
+    /// or `nil` for a style that isn't cloudy.
+    private class func parseCloudyBorderEffectIntensity(borderStyle: String) -> Double? {
+        if borderStyle == "cloudy" {
+            return 2
+        }
+        guard borderStyle.hasPrefix("cloudy_") else {
+            return nil
+        }
+        guard let intensity = Double(borderStyle.dropFirst("cloudy_".count)), intensity >= 0 else {
+            return 2
+        }
+        return intensity
+    }
+
     private class func parseBorderDashArray(borderStyle: String) -> Array<Int> {
         var dashArray = [Int]()
         

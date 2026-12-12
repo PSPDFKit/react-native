@@ -2,6 +2,8 @@
 
 # Resolve react_native_pods.rb with node to allow for hoisting
 require Pod::Executable.execute_command("node", ["-p", "require.resolve('react-native/scripts/react_native_pods.rb',{paths: [process.argv[1]]},)", __dir__]).strip
+# Adds use_nutrient_sdk_pods!, which installs the Nutrient iOS SDK from the podspecs Nutrient hosts.
+require Pod::Executable.execute_command("node", ["-p", "require.resolve('@nutrient-sdk/react-native/nutrient_sdk_pods.rb', {paths: [process.argv[1]]})", __dir__]).strip
 
 platform :ios, "17.0"
 prepare_react_native_project!
@@ -30,8 +32,9 @@ target "Catalog" do
     app_path: "#{Pod::Config.instance.installation_root}/.."
   )
 
-  # PSPDFKit iOS SDK version specified by Nutrient React Native Plugin. Do not remove this line.
-  # Instant iOS SDK version specified by Nutrient React Native Plugin. Do not remove this line.
+  # PSPDFKit and Instant, in the version @nutrient-sdk/react-native pins. CocoaPods trunk doesn't have
+  # Nutrient iOS SDK releases after 27.2.0.
+  use_nutrient_sdk_pods!
 
   target "CatalogTests" do
     inherit! :complete

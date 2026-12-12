@@ -102,9 +102,14 @@ export const AnnotationPresetCustomization = ({ navigation }: any) => {
               defaultColor: '#99cc00',
               defaultBorderStyle: 'dashed_1_3',
             },
+            // The square and polygon tools draw cloudy borders.
             square: {
               defaultColor: '#99cc00',
-              defaultBorderStyle: 'dashed_1_3'
+              defaultBorderStyle: Annotation.BorderStyle.CLOUDY,
+            },
+            polygon: {
+              defaultColor: '#99cc00',
+              defaultBorderStyle: Annotation.BorderStyle.CLOUDY_1,
             },
             measurementAreaEllipse: {
               defaultColor: '#99cc00',

@@ -11,10 +11,14 @@ package com.pspdfkit.react
 
 import android.content.Context
 import android.graphics.Color
+import android.util.Log
 import androidx.core.util.Pair
 import com.facebook.react.bridge.ReadableMap
+import com.pspdfkit.annotations.Annotation
 import com.pspdfkit.annotations.AnnotationType
 import com.pspdfkit.annotations.AnnotationType.*
+import com.pspdfkit.annotations.BorderEffect
+import com.pspdfkit.annotations.BorderStyle
 import com.pspdfkit.annotations.LineEndType
 import com.pspdfkit.annotations.configuration.AnnotationConfiguration
 import com.pspdfkit.annotations.configuration.AnnotationProperty
@@ -65,6 +69,11 @@ const val SUPPORTED_PROPERTIES = "supportedProperties"
 const val FORCE_DEFAULTS = "forceDefaults"
 const val AVAILABLE_BORDER_STYLES_PRESENT = "setBorderStylePresets"
 const val DEFAULT_BORDER_STYLE = "defaultBorderStyle"
+
+/** Prefix of the `cloudy_<intensity>` border styles, such as `cloudy_1`. */
+private const val CLOUDY_BORDER_STYLE_PREFIX = "cloudy_"
+private const val TAG = "AnnotationConfigAdaptor"
+
 const val AUDION_SAMPLING_RATE = "audioSamplingRate"
 const val AUDIO_RECORDING_TIME_LIMIT = "audioRecordingTimeLimit"
 const val AVAILABLE_STAMP_ITEMS = "availableStampPickers"
@@ -347,11 +356,9 @@ class AnnotationConfigurationAdaptor {
                         configuration.getDouble(key).toFloat()
                     )
 
-                    DEFAULT_BORDER_STYLE -> builder.setDefaultBorderStylePreset(
-                            extractBorderStyles(
-                                    listOf(configuration.getString(key) ?: "")
-                            ).first()
-                    )
+                    DEFAULT_BORDER_STYLE -> extractDefaultBorderStyle(configuration.getString(key))?.let {
+                        builder.setDefaultBorderStylePreset(it)
+                    }
 
                     AVAILABLE_COLORS -> configuration.getArray(key)?.let { colors ->
                         builder.setAvailableColors(
@@ -422,11 +429,9 @@ class AnnotationConfigurationAdaptor {
                         configuration.getBoolean(key)
                     )
 
-                    DEFAULT_BORDER_STYLE -> builder.setDefaultBorderStylePreset(
-                        extractBorderStyles(
-                            listOf(configuration.getString(key) ?: "")
-                        ).first()
-                    )
+                    DEFAULT_BORDER_STYLE -> extractDefaultBorderStyle(configuration.getString(key))?.let {
+                        builder.setDefaultBorderStylePreset(it)
+                    }
 
                     SUPPORTED_PROPERTIES -> configuration.getArray(key)?.let { properties ->
                         builder.setSupportedProperties(
@@ -490,11 +495,9 @@ class AnnotationConfigurationAdaptor {
                         configuration.getBoolean(key)
                     )
 
-                    DEFAULT_BORDER_STYLE -> builder.setDefaultBorderStylePreset(
-                        extractBorderStyles(
-                            listOf(configuration.getString(key) ?: "")
-                        ).first()
-                    )
+                    DEFAULT_BORDER_STYLE -> extractDefaultBorderStyle(configuration.getString(key))?.let {
+                        builder.setDefaultBorderStylePreset(it)
+                    }
 
                     SUPPORTED_PROPERTIES -> configuration.getArray(key)?.let { properties ->
                         builder.setSupportedProperties(
@@ -588,15 +591,13 @@ class AnnotationConfigurationAdaptor {
                         )
                     }
 
-                    DEFAULT_BORDER_STYLE -> builder.setDefaultBorderStylePreset(
-                        extractBorderStyles(
-                            listOf(configuration.getString(key) ?: "")
-                        ).first()
-                    )
+                    DEFAULT_BORDER_STYLE -> extractDefaultBorderStyle(configuration.getString(key))?.let {
+                        builder.setDefaultBorderStylePreset(it)
+                    }
 
-                    AVAILABLE_BORDER_STYLES_PRESENT -> builder.setBorderStylePresets(
-                        extractBorderStyles(configuration.getArray(key)?.toArrayList()
-                            ?.map { it as String } ?: listOf()))
+                    AVAILABLE_BORDER_STYLES_PRESENT -> extractAvailableBorderStyles(
+                        configuration.getArray(key)?.toArrayList()?.map { it as String } ?: listOf()
+                    )?.let { builder.setBorderStylePresets(it) }
 
                     FORCE_DEFAULTS -> builder.setForceDefaults(configuration.getBoolean(key))
                     else -> {
@@ -976,12 +977,8 @@ class AnnotationConfigurationAdaptor {
                             builder.setAvailableLineEnds(extractLineEnds(lineEnds.map { it as String }))
                         }
 
-                    DEFAULT_BORDER_STYLE -> configuration.getString(key)?.let {
-                        builder.setDefaultBorderStylePreset(
-                            extractBorderStyles(
-                                listOf(it)
-                            ).first()
-                        )
+                    DEFAULT_BORDER_STYLE -> extractDefaultBorderStyle(configuration.getString(key))?.let {
+                        builder.setDefaultBorderStylePreset(it)
                     }
 
                     PREVIEW_ENABLED -> builder.setPreviewEnabled(configuration.getBoolean(key))
@@ -1173,6 +1170,31 @@ class AnnotationConfigurationAdaptor {
             return stampPickerItems
         }
 
+        /** The preset for [borderStyle], or `null` with a warning when Android doesn't support it. */
+        private fun extractDefaultBorderStyle(borderStyle: String?): BorderStylePreset? {
+            val preset = extractBorderStyles(listOf(borderStyle ?: "")).firstOrNull()
+            if (preset == null) {
+                Log.w(TAG, "Ignoring unsupported default border style \"$borderStyle\" on Android.")
+            }
+            return preset
+        }
+
+        /**
+         * The presets for [borderStyles] without the ones Android doesn't support. Returns `null` only when every
+         * given style is unsupported, so the SDK defaults apply. An empty [borderStyles] still yields an empty list,
+         * which hides the border style picker.
+         */
+        private fun extractAvailableBorderStyles(borderStyles: List<String>): List<BorderStylePreset>? {
+            val presets = borderStyles.mapNotNull { borderStyle ->
+                extractBorderStyles(listOf(borderStyle)).firstOrNull().also {
+                    if (it == null) {
+                        Log.w(TAG, "Ignoring unsupported border style \"$borderStyle\" on Android.")
+                    }
+                }
+            }
+            return if (borderStyles.isNotEmpty() && presets.isEmpty()) null else presets
+        }
+
         private fun extractBorderStyles(it: List<String>): List<BorderStylePreset> {
             val borderStyles = mutableListOf<BorderStylePreset>()
             it.forEach { borderStyle ->
@@ -1184,6 +1206,14 @@ class AnnotationConfigurationAdaptor {
                     "dashed_1_3" -> borderStyles.add(BorderStylePreset.DASHED_1_3)
                     "dashed_3_3" -> borderStyles.add(BorderStylePreset.DASHED_3_3)
                     "dashed_6_6" -> borderStyles.add(BorderStylePreset.DASHED_6_6)
+                    else -> if (borderStyle.startsWith(CLOUDY_BORDER_STYLE_PREFIX)) {
+                        val intensity = borderStyle.removePrefix(CLOUDY_BORDER_STYLE_PREFIX).toFloatOrNull()
+                            ?.takeIf { it >= 0f }
+                            ?: Annotation.DEFAULT_CLOUDY_BORDER_EFFECT_INTENSITY
+                        borderStyles.add(
+                            BorderStylePreset(BorderStyle.SOLID, BorderEffect.CLOUDY, intensity, null)
+                        )
+                    }
                 }
             }
             return borderStyles
