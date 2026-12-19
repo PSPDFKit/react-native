@@ -25,6 +25,7 @@
     if (annotationData) {
       NSMutableDictionary *annotationDictionary = [[NSJSONSerialization JSONObjectWithData:annotationData options:kNilOptions error:error] mutableCopy];
       [annotationDictionary addEntriesFromDictionary:uuidDict];
+      [RCTConvert addMeasurementInfoFromAnnotation:annotation toDictionary:annotationDictionary];
       
       // If this is a Widget annotation, add the FormElement
       if ([annotation isKindOfClass:[PSPDFFormElement class]]) {
@@ -46,6 +47,19 @@
   }
 
   return [annotationsJSON copy];
+}
+
+// Instant JSON has the measurement scale and precision, but not the measured value or its label.
++ (void)addMeasurementInfoFromAnnotation:(PSPDFAnnotation *)annotation toDictionary:(NSMutableDictionary *)annotationDictionary {
+    if (![annotation conformsToProtocol:@protocol(PSPDFMeasurementAnnotation)]) {
+        return;
+    }
+    PSPDFMeasurementInfo *measurementInfo = ((id<PSPDFMeasurementAnnotation>)annotation).measurementInfo;
+    if (measurementInfo == nil) {
+        return;
+    }
+    annotationDictionary[@"measurementValue"] = @(measurementInfo.value);
+    annotationDictionary[@"measurementLabel"] = measurementInfo.label;
 }
 
 + (NSDictionary *)formElementToJSON:(PSPDFFormElement *)formElement {

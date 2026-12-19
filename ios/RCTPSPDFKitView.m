@@ -601,6 +601,7 @@ static BOOL RCTPSPDFControllerIsSignatureUI(UIViewController *controller) {
           NSDictionary *annotationDictionary = [NSJSONSerialization JSONObjectWithData:annotationData options:kNilOptions error:NULL];
           NSMutableDictionary *updatedDictionary = [[NSMutableDictionary alloc] initWithDictionary:annotationDictionary];
           [updatedDictionary setObject:annotation.uuid forKey:@"uuid"];
+          [RCTConvert addMeasurementInfoFromAnnotation:annotation toDictionary:updatedDictionary];
           self.onAnnotationTapped(updatedDictionary);
       }
   }
