@@ -17,7 +17,7 @@
   "dependencies": {
     "@nutrient-sdk/react-native": "file:../..",
     "@react-native-masked-view/masked-view": "^0.3.1",
-    "@react-navigation/native": "^7.5.1",
+    "@react-navigation/native": "^7.5.3",
     "@react-navigation/stack": "^7.12.1",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^20.19.43",
@@ -33,9 +33,9 @@
     "react-native-screens": "4.28.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.13",
+    "@babel/core": "^7.29.19",
     "@babel/eslint-parser": "^7.29.13",
-    "@babel/preset-env": "^7.29.6",
+    "@babel/preset-env": "^7.29.17",
     "@babel/runtime": "^7.29.13",
     "@eslint/js": "^9.39.5",
     "globals": "^15.0.0",
@@ -50,7 +50,7 @@
     "@types/react": "^19.2.0",
     "eslint": "^9.39.4",
     "jest": "^30.5.2",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.3",
     "react-test-renderer": "19.3.0",
     "typescript": "^5.3.3"
   },

@@ -95,6 +95,7 @@
     "babel.config.js",
     "index.js",
     "nutrient-sdk-react-native.podspec",
+    "nutrient_sdk_pods.rb",
     "tsconfig-types.json",
     "tsconfig.json",
     "package.json",

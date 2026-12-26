@@ -22,6 +22,7 @@ import com.facebook.react.uimanager.events.Event;
 import com.facebook.react.uimanager.events.RCTEventEmitter;
 import com.pspdfkit.annotations.Annotation;
 import com.pspdfkit.annotations.AnnotationType;
+import com.pspdfkit.react.helper.AnnotationUtils;
 import com.pspdfkit.react.helper.JsonUtilities;
 
 import org.json.JSONException;
@@ -53,6 +54,7 @@ public class PdfViewDataReturnedEvent extends Event<PdfViewDataReturnedEvent> {
                 JSONObject instantJson = new JSONObject(annotation.toInstantJson());
                 Map<String, Object> annotationMap = JsonUtilities.jsonObjectToMap(instantJson);
                 annotationMap.put("uuid", annotation.getUuid());
+                AnnotationUtils.addMeasurementInfo(annotation, annotationMap);
                 annotationsSerialized.add(annotationMap);
             }
 
