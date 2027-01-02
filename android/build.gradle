@@ -187,4 +187,6 @@ dependencies {
     implementation("io.noties.markwon:ext-tables:4.6.2")
     implementation("io.noties.markwon:ext-strikethrough:4.6.2")
     implementation("io.socket:socket.io-client:2.1.2")
+
+    testImplementation "junit:junit:4.13.2"
 }

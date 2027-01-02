@@ -165,6 +165,8 @@
  * @property {Object} [measurementScale] Scale for measurements
  * @property {string} [measurementPrecision] Measurement precision
  * @property {number[]} [measurementBBox] Measurement bounding box
+ * @property {number} [measurementValue] The measured distance, perimeter or area, not rounded to the precision, in the scale's `unitTo` (squared for areas). Read-only.
+ * @property {string} [measurementLabel] On iOS, the measured value rounded to the precision and formatted with its unit, like "12.35 cm". On Android, the annotation's note, which is that label unless the note was edited, and is missing when there's no note. Read-only.
  */
 /**
  * @class SquigglyMarkupAnnotation
@@ -449,6 +451,8 @@ export class ShapeAnnotation extends BaseAnnotation {
   };
   measurementPrecision?: string;
   measurementBBox?: [number, number, number, number];
+  measurementValue?: number;
+  measurementLabel?: string;
 
   constructor(params: {
     pageIndex: number;
@@ -490,6 +494,8 @@ export class ShapeAnnotation extends BaseAnnotation {
     };
     measurementPrecision?: string;
     measurementBBox?: [number, number, number, number];
+    measurementValue?: number;
+    measurementLabel?: string;
   }) {
     super(params);
     this.type = params.type;
@@ -502,6 +508,8 @@ export class ShapeAnnotation extends BaseAnnotation {
     this.measurementScale = params.measurementScale;
     this.measurementPrecision = params.measurementPrecision;
     this.measurementBBox = params.measurementBBox;
+    this.measurementValue = params.measurementValue;
+    this.measurementLabel = params.measurementLabel;
   }
 }
 

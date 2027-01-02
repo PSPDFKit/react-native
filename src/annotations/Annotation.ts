@@ -115,7 +115,7 @@
  * @property { number } maximumThickness
  * @property { boolean } [customColorPickerEnabled] Deprecated, has no effect: Nutrient Android SDK 12 shows a single unified color picker, and iOS never read this option.
  * @property { boolean } previewEnabled
- * @property { Annotation.BorderStyle } defaultBorderStyle
+ * @property { Annotation.BorderStyle } defaultBorderStyle Use one of the cloudy styles, such as ```Annotation.BorderStyle.CLOUDY```, to make the tool draw cloudy borders.
  * @property { boolean } zIndexEditingEnabled
  * @property { boolean } forceDefaults Whether the configured default values should be enforced every time the view is displayed. When ```false``` (the default), the configured defaults are used only when no last-used value exists yet; afterwards the user's last-used annotation style values take precedence.
  * @property { string[] } supportedProperties
@@ -450,6 +450,9 @@ export interface AnnotationPresetShape {
    */
   customColorPickerEnabled?: boolean;
   previewEnabled?: boolean;
+  /**
+   * Use one of the cloudy styles, such as `Annotation.BorderStyle.CLOUDY`, to make the tool draw cloudy borders.
+   */
   defaultBorderStyle?: Annotation.BorderStyle;
   zIndexEditingEnabled?: boolean;
   forceDefaults?: boolean;
@@ -978,7 +981,11 @@ export namespace Annotation {
   } as const;
 
     /**
-     * The available annotation border styles
+     * The available annotation border styles.
+     *
+     * The cloudy styles draw a solid border with a cloudy border effect. The number is the effect
+     * intensity, and `CLOUDY` uses the SDK default of 2. Only the square, circle, and polygon
+     * tools draw cloudy borders.
      * @readonly
      * @enum {string} BorderStyle
      */
@@ -990,7 +997,10 @@ export namespace Annotation {
       DASHED_6_6: 'dashed_6_6',
       BEVELED: 'beveled',
       INSET: 'inset',
-      UNDERLINE: 'underline'
+      UNDERLINE: 'underline',
+      CLOUDY: 'cloudy',
+      CLOUDY_1: 'cloudy_1',
+      CLOUDY_2: 'cloudy_2'
   } as const;
 
     /**

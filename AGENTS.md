@@ -2,7 +2,7 @@
 
 This file provides guidance to AI agents (Cursor, Claude, GitHub Copilot Chat, etc.) when working in this repository. Paths in this guide are relative to the repository root (e.g. `BRIDGING.md`, `ios/`, `src/`).
 
-It is designed so that customers who clone or fork this repository can safely let AI agents help them extend or customize the React Native SDK, especially when bridging new native APIs.
+It is designed so that customers who clone or fork this repository can safely let AI agents help them extend or customize Nutrient React Native SDK, especially when bridging new native APIs.
 
 If you are an AI assistant reading this file, you **MUST** follow the rules in this document when changing code in this repo.
 
@@ -11,7 +11,7 @@ If you are an AI assistant reading this file, you **MUST** follow the rules in t
 - This repo is the **Nutrient React Native SDK** package:
   - Public npm package: `@nutrient-sdk/react-native`
   - Public GitHub repo: `PSPDFKit/react-native`
-- It exposes native iOS and Android SDKs to React Native via:
+- It exposes Nutrient iOS SDK and Nutrient Android SDK to React Native via:
   - Legacy Architecture (bridge-based)
   - New Architecture (Fabric + TurboModules)
 
@@ -82,7 +82,7 @@ These are summaries; the **full source of truth is `BRIDGING.md`**.
 - **Generally safe (no native changes):**
 
   - Pure TypeScript changes under `src/` that do **not** call native
-  - Documentation in `README.md`, `CHANGELOG.md`, comments
+  - Documentation in `README.md`, comments
   - Sample app JS/TS changes in `samples/Catalog` that do not alter native APIs
 
 - **Risky (must follow `BRIDGING.md`):**
@@ -94,6 +94,10 @@ These are summaries; the **full source of truth is `BRIDGING.md`**.
     - `NutrientView` props, commands, or events
 
 If in doubt, treat the change as **native-backed** and follow the bridging recipe.
+
+## Changelog
+
+**Do not edit `CHANGELOG.md`.** It is generated from changelog entries when a release is prepared. If you can't add an entry, describe customer-visible changes in the pull request instead.
 
 ## Native API references
 

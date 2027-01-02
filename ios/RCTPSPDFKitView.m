@@ -201,8 +201,7 @@
     }
 }
 
-- (BOOL)exitCurrentlyActiveMode {
-  // Deselecting ends form editing like the form Done button, closing the keyboard and the date or choice popover.
+- (void)deselectAnnotationsOnVisiblePages {
   for (PSPDFPageView *pageView in self.pdfController.visiblePageViews) {
     NSArray<PSPDFAnnotation *> *deselected = pageView.selectedAnnotations;
     // Skipping pages with nothing selected keeps their text selection, which clearing would discard.
@@ -223,6 +222,11 @@
       }
     }
   }
+}
+
+- (BOOL)exitCurrentlyActiveMode {
+  // Deselecting ends form editing like the form Done button, closing the keyboard and the date or choice popover.
+  [self deselectAnnotationsOnVisiblePages];
   if ([self.pdfController.annotationToolbarController isToolbarVisible]) {
     return [self.pdfController.annotationToolbarController hideToolbarAnimated:YES completion:NULL];
   }
@@ -234,13 +238,11 @@
 }
 
 - (BOOL)clearSelectedAnnotations {
-    if (self.pdfController.visiblePageViews.count >= 1) {
-        PSPDFPageView * pageView = self.pdfController.visiblePageViews[0];
-        pageView.selectedAnnotations = @[];
-        return YES;
-    } else {
+    if (self.pdfController.visiblePageViews.count == 0) {
         return NO;
     }
+    [self deselectAnnotationsOnVisiblePages];
+    return YES;
 }
 
 - (BOOL)selectAnnotations:(NSArray<NSDictionary *> *)annotationsJSON showContextualMenu:(BOOL)showContextualMenu {
@@ -601,6 +603,7 @@ static BOOL RCTPSPDFControllerIsSignatureUI(UIViewController *controller) {
           NSDictionary *annotationDictionary = [NSJSONSerialization JSONObjectWithData:annotationData options:kNilOptions error:NULL];
           NSMutableDictionary *updatedDictionary = [[NSMutableDictionary alloc] initWithDictionary:annotationDictionary];
           [updatedDictionary setObject:annotation.uuid forKey:@"uuid"];
+          [RCTConvert addMeasurementInfoFromAnnotation:annotation toDictionary:updatedDictionary];
           self.onAnnotationTapped(updatedDictionary);
       }
   }

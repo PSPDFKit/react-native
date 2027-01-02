@@ -36,6 +36,7 @@ import com.pspdfkit.react.helper.ConversionHelpers.getAnnotationTypes
 import com.pspdfkit.react.helper.DocumentJsonDataProvider
 import com.pspdfkit.react.helper.FormUtils
 import com.pspdfkit.react.helper.JsonUtilities
+import com.pspdfkit.react.helper.RequestedAnnotations
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.EnumSet
@@ -374,18 +375,10 @@ class PDFDocumentModule(reactContext: ReactApplicationContext) : ReactContextBas
         val instantJSONArray: List<Map<String, Any>> = instantJSON.toArrayList().filterIsInstance<Map<String, Any>>()
         scope.launch {
             try {
-                val annotations = withContext(Dispatchers.Default) {
+                val annotationsToDelete = withContext(Dispatchers.Default) {
+                    val requested = RequestedAnnotations(instantJSONArray)
                     document.annotationProvider.getAllAnnotationsOfType(EnumSet.allOf(AnnotationType::class.java))
-                }
-                val annotationsToDelete = ArrayList<Annotation>()
-                for (annotation in annotations) {
-                    for (instantJSONAnnotation in instantJSONArray) {
-                        if (annotation.name == instantJSONAnnotation["name"] ||
-                            annotation.uuid == instantJSONAnnotation["uuid"]) {
-                            annotationsToDelete.add(annotation)
-                            break
-                        }
-                    }
+                        .filter { requested.contains(it.uuid, it.name) }
                 }
                 for (annotation in annotationsToDelete) {
                     document.annotationProvider.removeAnnotationFromPage(annotation)

@@ -58,6 +58,8 @@ Nutrient.setLicenseKey('YOUR_REACT_NATIVE_LICENSE_KEY_GOES_HERE');
 
 To install the Nutrient React Native SDK, run `yarn add @nutrient-sdk/react-native` in your project directory or `npm install @nutrient-sdk/react-native` if you’re using `npm`.
 
+On iOS, your `ios/Podfile` also needs `use_nutrient_sdk_pods!`, which installs the Nutrient iOS SDK from the podspecs Nutrient hosts; CocoaPods trunk doesn’t have its releases after 27.2.0. Add it as the [Getting Started](#getting-started) steps show. Expo apps that list the [config plugin](#expo-on-ios) get it when `npx expo prebuild` generates the `ios` folder; if your app keeps its `ios` folder in source control instead, add it to the Podfile yourself.
+
 ### Expo config plugin (Android)
 
 When using Expo prebuild/dev client, add the package as a plugin so Android `AppTheme` is switched to a MaterialComponents-compatible theme, and the generated Android project uses Kotlin 2.4.10 or later and compiles against android-37.1 or later:
@@ -110,6 +112,8 @@ export default {
   },
 };
 ```
+
+The config plugin also adds `use_nutrient_sdk_pods!` to the generated `ios/Podfile`, which installs `PSPDFKit` and `Instant` from the podspecs Nutrient hosts rather than the read-only CocoaPods trunk. It leaves a Podfile that already declares these pods unchanged (and warns when it declares only one of them), and it doesn't add them when `ios.extraPods` of `expo-build-properties` lists them. To manage the pods yourself, pass `{ iosSdkPods: false }` as the plugin's options. The plugin only changes a Podfile that `npx expo prebuild` generates, so if your app keeps its `ios` folder in source control and doesn't run prebuild, add `use_nutrient_sdk_pods!` to `ios/Podfile` yourself, as the [Getting Started](#getting-started) steps show.
 
 ### Getting Started
 
@@ -209,6 +213,22 @@ See our [Getting Started on React Native guide](https://www.nutrient.io/getting-
    ...
    - platform :ios, min_ios_version_supported
    + platform :ios, '17.0'
+   ...
+   ```
+
+1. Add the Nutrient iOS SDK pods to the Podfile. CocoaPods trunk is read-only and doesn’t have Nutrient iOS SDK releases after 27.2.0, so `use_nutrient_sdk_pods!` installs `PSPDFKit` and `Instant` from the podspecs Nutrient hosts, in the version `@nutrient-sdk/react-native` pins:
+
+   ```diff
+   require Pod::Executable.execute_command('node', ['-p',
+     'require.resolve(
+       "react-native/scripts/react_native_pods.rb",
+       {paths: [process.argv[1]]},
+     )', __dir__]).strip
+   + require Pod::Executable.execute_command('node', ['-p', "require.resolve('@nutrient-sdk/react-native/nutrient_sdk_pods.rb', {paths: [process.argv[1]]})", __dir__]).strip
+   ...
+   target 'NutrientDemo' do
+     config = use_native_modules!
+   + use_nutrient_sdk_pods!
    ...
    ```
 

@@ -615,9 +615,12 @@ RCT_MULTI_ENUM_CONVERTER(PSPDFDocumentSharingPagesOptions,
   SET(renderAnimationEnabled, BOOL)
   SET(renderStatusViewPosition, PSPDFRenderStatusViewPosition)
   SET(allowedAppearanceModes, PSPDFAppearanceMode)
-  if (dictionary[@"fitPageToWidth"]) {
-    NSString *mode = [RCTConvert NSString:dictionary[@"fitPageToWidth"]];
-    self.spreadFitting = [mode isEqualToString:@"fit"] ? PSPDFConfigurationSpreadFittingFit : PSPDFConfigurationSpreadFittingFill;
+  // Accepts a boolean, or the "fit" and "fill" strings. RCTConvert only type checks in debug builds.
+  id fitPageToWidth = dictionary[@"fitPageToWidth"];
+  if (fitPageToWidth == (id)kCFBooleanTrue || [fitPageToWidth isEqual:@"fill"]) {
+    self.spreadFitting = PSPDFConfigurationSpreadFittingFill;
+  } else if (fitPageToWidth == (id)kCFBooleanFalse || [fitPageToWidth isEqual:@"fit"]) {
+    self.spreadFitting = PSPDFConfigurationSpreadFittingFit;
   }
 
   // User Interface Options

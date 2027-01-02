@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableMap;
 import com.facebook.react.bridge.ReadableMapKeySetIterator;
+import com.facebook.react.bridge.ReadableType;
 import com.pspdfkit.annotations.AnnotationType;
 import com.pspdfkit.configuration.activity.PdfActivityConfiguration;
 import com.pspdfkit.configuration.activity.ThumbnailBarMode;
@@ -217,7 +218,7 @@ public class ConfigurationAdapter {
             }
             key = getKeyOrNull(configuration, FIT_PAGE_TO_WIDTH);
             if (key != null) {
-                configureFitPageToWidth(configuration.getBoolean(key));
+                configureFitPageToWidth(configuration, key);
             }
             key = getKeyOrNull(configuration, INLINE_SEARCH);
             if (key != null) {
@@ -476,7 +477,21 @@ public class ConfigurationAdapter {
         }
     }
 
-    private void configureFitPageToWidth(final boolean fitPageToWidth) {
+    private void configureFitPageToWidth(@NonNull final ReadableMap options, @NonNull final String key) {
+        // Accepts a boolean, or the "fit" and "fill" strings.
+        final boolean fitPageToWidth;
+        final ReadableType type = options.getType(key);
+        final String mode = type == ReadableType.String ? options.getString(key) : null;
+        if (type == ReadableType.Boolean) {
+            fitPageToWidth = options.getBoolean(key);
+        } else if (SPREAD_FITTING_FILL.equals(mode)) {
+            fitPageToWidth = true;
+        } else if (SPREAD_FITTING_FIT.equals(mode)) {
+            fitPageToWidth = false;
+        } else {
+            Log.e(LOG_TAG, "Illegal configuration option for fit page to width.");
+            return;
+        }
         final PageFitMode pageFitMode = fitPageToWidth ? PageFitMode.FIT_TO_WIDTH : PageFitMode.FIT_TO_SCREEN;
         configuration.fitMode(pageFitMode);
     }

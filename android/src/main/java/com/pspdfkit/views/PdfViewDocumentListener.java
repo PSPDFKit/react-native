@@ -22,6 +22,8 @@ import androidx.annotation.Nullable;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.uimanager.UIManagerHelper;
 import com.facebook.react.uimanager.events.EventDispatcher;
+import com.pspdfkit.LicenseFeature;
+import com.pspdfkit.Nutrient;
 import com.pspdfkit.annotations.Annotation;
 import com.pspdfkit.annotations.AnnotationProvider;
 import com.pspdfkit.bookmarks.Bookmark;
@@ -403,7 +405,8 @@ class PdfViewDocumentListener implements DocumentListener, com.pspdfkit.ui.annot
         SignatureFormElement signatureFormElement = (SignatureFormElement) formElement;
         // Only intercept the signature pad flow. Signed fields show the signature info
         // dialog instead, which is not what this interception targets.
-        if (signatureFormElement.isSigned()) {
+        // isSigned() throws without the Digital Signatures license, so check for that first.
+        if (Nutrient.getLicenseFeatures().contains(LicenseFeature.DIGITAL_SIGNATURES) && signatureFormElement.isSigned()) {
             return false;
         }
 
